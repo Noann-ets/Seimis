@@ -1,9 +1,11 @@
 from game import GameActor
 
 class Upgrader(GameActor):
-    def __init__(self, sdk, player_id, msg):
+    def __init__(self, sdk, player_id,station_id,ship_id,msg):
         GameActor.__init__(self, msg)
         self.player_id = player_id
+        self.station_id = station_id
+        self.ship_id = ship_id
         self.sdk = sdk
         self.alive = True
 
@@ -20,5 +22,11 @@ class Upgrader(GameActor):
     # Retourne le nombre de secondes à attendre avant l'exécution
     # de la prochaine boucle
     def loop(self):
-        self.msg.put(upgrader_message="coucou") # Message à envoyer aux autres acteurs
-        return 1    # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
+
+        upgrades = self.sdk.list_ship_upgrades(self.station_id, self.station_id)
+        self.msg.put(upgrades="Upgrades Disponibles") # Message à envoyer aux autres acteurs
+
+        return 10
+        # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
+
+
