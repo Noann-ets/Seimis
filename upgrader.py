@@ -41,4 +41,22 @@ class Upgrader(GameActor):
             else :
                 self.log("Pas assez d'argent MSKN")
 
+
+
+            module_upgrades = self.sdk.list_ship_module_upgrades(
+                self.station_id, self.ship_id
+            )
+
+            self.log(f"Amélioration des modules disponibles ; {module_upgrades}")
+
+
+
+
+             # Prévenir le vaisseau que les améliorations sont terminées
+            self.msg.put(ship_message={
+                "status": "upgraded",
+                "ship_id": self.ship_id,
+                "station_id": self.station_id
+            })
+
         return 2
