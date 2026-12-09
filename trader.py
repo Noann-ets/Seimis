@@ -12,6 +12,8 @@ class Trader(GameActor):
     # Exécuté une seule fois
     def init(self):
         self.log("Init trader")      # Message à afficher dans les logs
+        trader = self.sdk.hire_crew(self.station_id, "trader")
+        self.sdk.assign_trader_to_station(self.station_id, trader["id"])
 
     # Ici, je gère les messages envoyés par mes compatriotes
     def handle_message(self, src, msg):
@@ -22,4 +24,8 @@ class Trader(GameActor):
     # de la prochaine boucle
     def loop(self):
         self.msg.put(trader_message="coucou") # Message à envoyer aux autres acteurs
+
+        #    def get(self, block=True, timeout=1):
+
+        self.msg.get()
         return 1    # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle

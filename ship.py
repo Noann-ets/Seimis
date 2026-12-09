@@ -25,6 +25,10 @@ class Ship(GameActor):
         self.ship_id = ship_id
         self.sdk = sdk
         self.alive = True
+        self.status = {
+            "upgrading" : False,
+            "trading" : False,
+        }
 
     # Ici, j'initialise mon ship
     # Exécuté une seule fois
@@ -52,7 +56,11 @@ class Ship(GameActor):
             print("You lost")
             return
 
-        # On va à la planète
+        if self.status.upgrading or self.status.trading:
+            print("Waiting for "+(self.status.upgrading and "Upgrading, " or "")+(self.status.trading and "Trading" or ""))
+            return 1
+
+        # Go to planet bitch
         costs = self.sdk.travel(self.ship_id, nearest_planet["position"])
         print("Took {}s to travel to planet".format(costs["duration"]))
 
@@ -78,6 +86,8 @@ class Ship(GameActor):
             print("Took {}s to come back home".format(result["travel"]["duration"]))
 
         # On vends tout
+        self.msg.put(ship_message={"status":"trading","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
+
         cycletot = 0
         for res, amnt in self.sdk.get_station_resources(station_id).items():
             if res in [ "fuel", "hull" ]:
@@ -132,8 +142,7 @@ def acheter_premier_vaisseau(sdk, player_id, station_id, poste):
         pilot = sdk.hire_crew(station_id, "pilot")
         sdk.assign_crew_to_ship(station_id, ship["id"], pilot["id"], "pilot")
 
-        trader = sdk.hire_crew(station_id, "trader")
-        sdk.assign_trader_to_station(station_id, trader["id"])
+       
 
         ship_id = ship["id"]
     else:
