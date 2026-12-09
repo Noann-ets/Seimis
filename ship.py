@@ -55,7 +55,6 @@ class Ship(GameActor):
         if status["money"] <= 0:
             print("You lost")
             return
-
         if self.status["upgrading"] or self.status["trading"]:
             print("Waiting for "+(self.status["upgrading"] and "Upgrading, " or "")+(self.status["trading"] and "Trading" or ""))
             return 1
