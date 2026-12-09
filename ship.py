@@ -44,7 +44,6 @@ class Ship(GameActor):
         station_id = self.station_id
 
         nearest_planet = self.sdk.scan_planets(station_id)[0]
-        self.msg.put(ship_message="coucou") # Message à envoyer aux autres acteurs
         print(status)
         print("Current status: {} credits, costs: {}, time left before lost: {} secs".format(
             round(status["money"], 2), round(status["costs"], 2), int(status["money"] / (status["costs"] or 1)),
@@ -100,6 +99,7 @@ class Ship(GameActor):
         cycletot -= got["removed_money"]
         print("Bought", got["added_cargo"], "of Hull for", got["removed_money"], "credits (fees", got["fees"], "credits)")
         self.sdk.repair_ship(station_id, self.ship_id)
+        self.msg.put(ship_message={"status":"upgrade","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
 
         # Rebelotte
         print("Total this cycle:", cycletot)
