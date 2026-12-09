@@ -11,27 +11,35 @@ class Trader(GameActor):
             "trading":False
         }
 
-    # Ici, j'initialise mon trader
-    # Exécuté une seule fois
+    
     def init(self):
-        self.log("Init trader")      # Message à afficher dans les logs
+        self.log("Init trader")      
         
         trader = self.sdk.hire_crew(self.station_id, "trader")
         self.sdk.assign_trader_to_station(self.station_id, trader["id"])
-
-    # Ici, je gère les messages envoyés par mes compatriotes
+    def sellRessource(self):
+          print("ALERTE AU CACAAAAAAAAAAAAAAAAAAA")
+          cycletot = 0
+          for res, amnt in self.sdk.get_station_resources( self.station_id).items():
+            if res in [ "fuel", "hull" ]:
+                continue
+            stationtest = self.sdk.get_station_status( self.station_id)
+            got = self.sdk.sell_resource( self.station_id, res, amnt)
+            print("Sold", amnt, "of", res, "for", got["added_money"], "credits (fees", got["fees"], "credits)")
+            cycletot += got["added_money"]
+          print(f"\033[92m+ \033[91m{cycletot}\033[0m")
+    
     def handle_message(self, src, msg):
-        super().handle_message(src, msg)    # LAISSEZ ÇA ICI SVP
+        super().handle_message(src, msg)  
         print("fdp",src, msg)
         if msg["ship_message"] and msg["ship_message"]["status"] == "trading":
-            self.log("Ship en cours en status Trading , Trader prend le relais")      # Message à afficher dans les logs
-            self.status["trading"] = True
+            self.log("Ship en cours en status Trading , Trader prend le relais") 
+            self.sellRessource()    
 
-    # Ici, le code qui sera appelé en boucle
-    # Retourne le nombre de secondes à attendre avant l'exécution
-    # de la prochaine boucle
+   
     def loop(self):
-        if self.status["trading"]:
-            print("ALERTE AU CACAAAAAAAAAAAAAAAAAAA")
+        print(self.sdk.get_station_resource_quantity_remaining(self.station_id))
+        
+        
 
         return 1    # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle

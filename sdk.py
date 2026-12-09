@@ -266,6 +266,15 @@ class SimeisSDK:
     def get_station_resources(self, sta):
         return self.get(f"/station/{sta}")["cargo"]["resources"]
 
+    def get_station_resource_quantity_remaining(self, sta): # ajouter , renvoie la diff QuantiteMax - ressoucesStocker
+            station_cargo =  self.get(f"/station/{sta}")["cargo"]
+            totalRessourceUsed = 0
+            for res, amnt in station_cargo["resources"].items():
+                totalRessourceUsed += amnt
+            return station_cargo["capacity"] - totalRessourceUsed  
+
+
+
     def get_market_prices(self):
         return self.get("/market/prices")
 

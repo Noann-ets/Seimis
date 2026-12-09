@@ -1,6 +1,7 @@
 from game import GameActor
 import time
 
+
 def decide_mod_to_buy(planet):
     res = planet["resources_density"]
     print("Deciding which resource to extract from planet", planet["position"])
@@ -42,7 +43,7 @@ class Ship(GameActor):
     # Ici, le code qui sera appelé en boucle
     # Retourne le nombre de secondes à attendre avant l'exécution
     # de la prochaine boucle
-
+    
     def loop(self):
         status = self.sdk.get_player_status()
         station_id = self.station_id
@@ -55,7 +56,7 @@ class Ship(GameActor):
             print("You lost")
             return
         if self.status["upgrading"] or self.status["trading"]:
-            print("Waiting for "+(self.status.upgrading and "Upgrading, " or "")+(self.status.trading and "Trading" or ""))
+            print("Waiting for "+(self.status["upgrading"] and "Upgrading, " or "")+(self.status["trading"] and "Trading" or ""))
             return 1
 
         # Go to planet bitch
@@ -84,17 +85,11 @@ class Ship(GameActor):
             print("Took {}s to come back home".format(result["travel"]["duration"]))
 
         # On vends tout
+        self.set_status("trading",True)
         self.msg.put(ship_message={"status":"trading","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
 
+    
         cycletot = 0
-        for res, amnt in self.sdk.get_station_resources(station_id).items():
-            if res in [ "fuel", "hull" ]:
-                continue
-            stationtest = self.sdk.get_station_status(station_id)
-            got = self.sdk.sell_resource(station_id, res, amnt)
-            print("Sold", amnt, "of", res, "for", got["added_money"], "credits (fees", got["fees"], "credits)")
-            cycletot += got["added_money"]
-
         # On achète du carburant et on fait le plein
         got = self.sdk.buy_fuel_for_refuel(station_id, self.ship_id)
         cycletot -= got["removed_money"]
@@ -106,11 +101,13 @@ class Ship(GameActor):
         cycletot -= got["removed_money"]
         print("Bought", got["added_cargo"], "of Hull for", got["removed_money"], "credits (fees", got["fees"], "credits)")
         self.sdk.repair_ship(station_id, self.ship_id)
+
+        # Attente du upgrade
+        self.set_status("upgrade",True)
         self.msg.put(ship_message={"status":"upgrade","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
 
         # Rebelotte
-        print("Total this cycle:", cycletot)
-        assert cycletot > 0
+        print("Total to stay correcty the ship:", cycletot)
         print("")
         return 0  # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
 
