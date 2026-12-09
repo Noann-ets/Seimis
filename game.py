@@ -146,7 +146,7 @@ class Facteur:
 
 ### Game init
 
-USERNAME = "Agent_Test01"
+USERNAME = "Agent_Test"+str(int(time.time()))
 IP = "78.123.114.124"
 PORT = 42666
 
