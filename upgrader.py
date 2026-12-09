@@ -35,10 +35,10 @@ class Upgrader(GameActor):
             player = self.sdk.get_player_status()
 
             if player["money"] >= upgrades ["cargo"]["price"]:
-                self.sdk.buy_ship_upgrade(self.station_id, self.ship_id, "cargo")
+                self.sdk.buy_ship_expansion(self.station_id, self.ship_id, "cargo",1)
                 self.log("Cargo Amélioré SIUUU !!")
 
             else :
                 self.log("Pas assez d'argent MSKN")
 
-        return 10
+        return 2
