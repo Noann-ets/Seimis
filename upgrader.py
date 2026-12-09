@@ -1,4 +1,3 @@
-
 from game import GameActor
 
 class Upgrader(GameActor):
@@ -32,5 +31,14 @@ class Upgrader(GameActor):
 
             upgrades = self.sdk.list_ship_upgrades(self.station_id, self.ship_id)
             self.log(f"Upgrades disponibles : {upgrades}")
+
+            player = self.sdk.get_player_status()
+
+            if player["money"] >= upgrades ["cargo"]["price"]:
+                self.sdk.buy_ship_upgrade(self.station_id, self.ship_id, "cargo")
+                self.log("Cargo Amélioré SIUUU !!")
+
+            else :
+                self.log("Pas assez d'argent MSKN")
 
         return 10
