@@ -8,29 +8,29 @@ class Upgrader(GameActor):
         self.sdk = sdk
         self.alive = True
 
-    # Initialisation de l'upgrader
     def init(self):
         self.log("Init upgrader")
+        self.upgrade_requested = False
 
-        player = self.sdk.get_player_status()
-
-        # Récupérer son premier vaisseau et sa première station
-        self.ship_id = player["ships"][0]
-        self.station_id = player["stations"][0]
-
-        self.log(f"Vaisseau : {self.ship_id}")
-        self.log(f"Station : {self.station_id}")
-
-    # Gestion des messages
     def handle_message(self, src, msg):
+
         super().handle_message(src, msg)
 
-   
- # Boucle principale
-    def loop(self):
-        ship = self.sdk.get_ship_status(self.ship_id)
+        if "ship_message" in msg:
+            if msg["ship_message"]["status"] == "upgrade":
+                self.ship_id = msg["ship_message"]["ship_id"]
+                self.station_id = msg["ship_message"]["station_id"]
+                self.upgrade_requested = True
+                self.log("Demande d'upgrade reçue !")
 
-        upgrades = self.sdk.list_ship_upgrades(self.station_id, self.ship_id)
-        self.log(f"Upgrades disponibles : {upgrades}")
+    def loop(self):
+        if self.upgrade_requested:
+            self.upgrade_requested = False
+
+            ship = self.sdk.get_ship_status(self.ship_id)
+            self.log(f"Informations du vaisseau : {ship}")
+
+            upgrades = self.sdk.list_ship_upgrades(self.station_id, self.ship_id)
+            self.log(f"Upgrades disponibles : {upgrades}")
 
         return 10
