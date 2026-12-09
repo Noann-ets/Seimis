@@ -1,4 +1,21 @@
 from game import GameActor
+import time
+
+def decide_mod_to_buy(planet):
+    res = planet["resources_density"]
+    print("Deciding which resource to extract from planet", planet["position"])
+    print("iron:", res["iron"])
+    print("water:", res["water"])
+    print("hydrogen:", res["hydrogen"])
+    # More iron -> miner
+    if res["iron"] > res["water"] and res["iron"] > res["hydrogen"]:
+        return "miner"
+    # More water -> pump
+    elif res["water"] > res["hydrogen"]:
+        return "pump"
+    # More gas -> gas_sucker
+    else:
+        return "gas_sucker"
 
 class Ship(GameActor):
     def __init__(self, sdk, player_id, station_id, ship_id, msg):
@@ -21,15 +38,108 @@ class Ship(GameActor):
     # Ici, le code qui sera appelé en boucle
     # Retourne le nombre de secondes à attendre avant l'exécution
     # de la prochaine boucle
+
     def loop(self):
+        status = self.sdk.get_player_status()
+        station_id = self.station_id
+
+        nearest_planet = self.sdk.scan_planets(station_id)[0]
         self.msg.put(ship_message="coucou") # Message à envoyer aux autres acteurs
-        
-        return 1    # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
+        print(status)
+        print("Current status: {} credits, costs: {}, time left before lost: {} secs".format(
+            round(status["money"], 2), round(status["costs"], 2), int(status["money"] / (status["costs"] or 1)),
+        ))
+        if status["money"] <= 0:
+            print("You lost")
+            return
+
+        # On va à la planète
+        costs = self.sdk.travel(self.ship_id, nearest_planet["position"])
+        print("Took {}s to travel to planet".format(costs["duration"]))
+
+        # On mine
+        prices = self.sdk.get_market_prices()
+        info = self.sdk.start_extraction(self.ship_id)
+        stats = info["mining_rate"]
+        totpersec = 0
+        for res, amnt in stats.items():
+            print(f"{res}: {amnt} /sec")
+            totpersec += amnt * prices[res]
+        print(f"Total: {totpersec} credits / sec")
+        print("Time to fill cargo:", info["time_fill_cargo"], "secs")
+
+        # On attends que l'extraction termine
+        # Elle se termine automatiquement quand le cargo est plein
+        time.sleep(info["time_fill_cargo"])
+        self.sdk.wait_until_ship_idle(self.ship_id)
+
+        # On retourne à la station, et on décharge le cargo
+        result = self.sdk.return_station_and_unload_all(station_id, self.ship_id)
+        if "travel" in result:
+            print("Took {}s to come back home".format(result["travel"]["duration"]))
+
+        # On vends tout
+        cycletot = 0
+        for res, amnt in self.sdk.get_station_resources(station_id).items():
+            if res in [ "fuel", "hull" ]:
+                continue
+            stationtest = self.sdk.get_station_status(station_id)
+            print(stationtest)
+            got = self.sdk.sell_resource(station_id, res, amnt)
+            print("Sold", amnt, "of", res, "for", got["added_money"], "credits (fees", got["fees"], "credits)")
+            cycletot += got["added_money"]
+
+        # On achète du carburant et on fait le plein
+        got = self.sdk.buy_fuel_for_refuel(station_id, self.ship_id)
+        cycletot -= got["removed_money"]
+        print("Bought", got["added_cargo"], "of Fuel for", got["removed_money"], "credits (fees", got["fees"], "credits)")
+        self.sdk.refuel_ship(station_id, self.ship_id)
+
+        # On achète des plaques de coque, et on répare la coque
+        got = self.sdk.buy_hull_for_repair(station_id, self.ship_id)
+        cycletot -= got["removed_money"]
+        print("Bought", got["added_cargo"], "of Hull for", got["removed_money"], "credits (fees", got["fees"], "credits)")
+        self.sdk.repair_ship(station_id, self.ship_id)
+
+        # Rebelotte
+        print("Total this cycle:", cycletot)
+        assert cycletot > 0
+        print("")
+        return 0  # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
 
 def acheter_premier_vaisseau(sdk, player_id, station_id, poste):
-    all_ships = sdk.shop_list_ship(station_id)
-    # Ordonnés du - cher au + cher
-    # je prends le 1er prix
-    ship_id = all_ships[0]["id"]
-    sdk.buy_ship(station_id, ship_id)
+    status = sdk.get_player_status()
+    ship_id = False
+
+
+    if len(status["ships"]) == 0:
+        # Acheter un vaisseau
+        print("Buying first ship")
+        all_ships = sdk.shop_list_ship(station_id)
+        
+        ship = all_ships[0]
+        sdk.buy_ship(station_id, ship["id"])
+        nearest_planet = sdk.scan_planets(station_id)[0]
+
+        mod = decide_mod_to_buy(nearest_planet)
+        print("Buying a", mod, "extraction module")
+        mod = sdk.buy_module_on_ship(station_id, ship["id"], mod)
+
+        # On embauche du personnel A RETIRER
+        operator = sdk.hire_crew(station_id, "operator")
+        sdk.assign_crew_to_ship(station_id, ship["id"], operator["id"], mod["id"])
+
+        pilot = sdk.hire_crew(station_id, "pilot")
+        sdk.assign_crew_to_ship(station_id, ship["id"], pilot["id"], "pilot")
+
+        trader = sdk.hire_crew(station_id, "trader")
+        sdk.assign_trader_to_station(station_id, trader["id"])
+
+        ship_id = ship["id"]
+    else:
+        ship = status["ships"][0]
+        ship = sdk.get_ship_status(ship)
+        ship_id = ship["id"]
+        sdk.return_station_and_unload_all(station_id, ship["id"])
+   
     return Ship(sdk, player_id, station_id, ship_id, poste.new(f"ship-{ship_id}"))

@@ -22,9 +22,11 @@ class Upgrader(GameActor):
     # Retourne le nombre de secondes à attendre avant l'exécution
     # de la prochaine boucle
     def loop(self):
+        
 
-        upgrades = self.sdk.list_ship_upgrades(self.station_id, self.station_id)
-        self.msg.put(upgrades="Upgrades Disponibles") # Message à envoyer aux autres acteurs
+        upgrades = self.sdk.list_ship_upgrades(self.station_id, self.ship_id)
+        self.log(f"Upgrades disponibles : {upgrades}")
+        
 
         return 10
         # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
