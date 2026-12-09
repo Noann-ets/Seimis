@@ -38,7 +38,9 @@ class GameActor(threading.Thread):
 
     def loop(self):
         return 1
-
+    def set_status(self,type,boolean):
+            self.status[type] = boolean
+    
     def handle_message(self, src, msg):
         if src == None and msg == "exit":
             self.alive = False
@@ -146,7 +148,7 @@ class Facteur:
 
 ### Game init
 
-USERNAME = "les kékétes spatiales"+str(int(time.time()))
+USERNAME = "les_keketes_spatiales"+str(int(time.time()))
 IP = "78.123.114.124"
 PORT = 42666
 
