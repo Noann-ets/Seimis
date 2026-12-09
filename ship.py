@@ -103,7 +103,7 @@ class Ship(GameActor):
         self.sdk.repair_ship(station_id, self.ship_id)
 
         # Attente du upgrade
-        self.set_status("upgrade",True)
+        self.set_status("upgrading",True)
         self.msg.put(ship_message={"status":"upgrade","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
 
         # Rebelotte
