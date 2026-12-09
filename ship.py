@@ -23,6 +23,7 @@ class Ship(GameActor):
     # de la prochaine boucle
     def loop(self):
         self.msg.put(ship_message="coucou") # Message à envoyer aux autres acteurs
+        
         return 1    # J'ai décidé que j'attendrai 1 sec avant la prochaine boucle
 
 def acheter_premier_vaisseau(sdk, player_id, station_id, poste):
