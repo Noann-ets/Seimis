@@ -48,7 +48,6 @@ class Ship(GameActor):
         station_id = self.station_id
 
         nearest_planet = self.sdk.scan_planets(station_id)[0]
-        print(status)
         print("Current status: {} credits, costs: {}, time left before lost: {} secs".format(
             round(status["money"], 2), round(status["costs"], 2), int(status["money"] / (status["costs"] or 1)),
         ))
@@ -92,7 +91,6 @@ class Ship(GameActor):
             if res in [ "fuel", "hull" ]:
                 continue
             stationtest = self.sdk.get_station_status(station_id)
-            print(stationtest)
             got = self.sdk.sell_resource(station_id, res, amnt)
             print("Sold", amnt, "of", res, "for", got["added_money"], "credits (fees", got["fees"], "credits)")
             cycletot += got["added_money"]
