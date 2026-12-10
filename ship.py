@@ -36,17 +36,18 @@ class Ship(GameActor):
     def init(self):
         self.log("Init ship")      # Message à afficher dans les logs
 
-    # Ici, je gère les messages envoyés par mes compatriotes
     def handle_message(self, src, msg):
-        super().handle_message(src, msg)    # LAISSEZ ÇA ICI SVP
+        super().handle_message(src, msg)
+        if "upgrades_message" in msg and msg["upgrades_message"]["status"] == "upgraded":
+            self.set_status("upgrading",False)
+            self.log("Upgrade terminer") 
 
-    # Ici, le code qui sera appelé en boucle
-    # Retourne le nombre de secondes à attendre avant l'exécution
-    # de la prochaine boucle
+   
     
     def loop(self):
         status = self.sdk.get_player_status()
         station_id = self.station_id
+        started_travel = time.time()
 
         nearest_planet = self.sdk.scan_planets(station_id)[0]
         print("Current status: {} credits, costs: {}, time left before lost: {} secs".format(
@@ -79,6 +80,7 @@ class Ship(GameActor):
         time.sleep(info["time_fill_cargo"])
         self.sdk.wait_until_ship_idle(self.ship_id)
 
+        self.msg.put(ship_message={"status":"ship_ressource","ship_id":self.ship_id,"station_id":self.station_id,"ressources":self.sdk.get_ship_resources(self.ship_id)}) # Message à envoyer aux autres acteurs
         # On retourne à la station, et on décharge le cargo
         result = self.sdk.return_station_and_unload_all(station_id, self.ship_id)
         if "travel" in result:
@@ -87,19 +89,24 @@ class Ship(GameActor):
         # On vends tout
         self.set_status("trading",True)
         self.msg.put(ship_message={"status":"trading","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
-
+        diff = time.time()
+        self.msg.get(True,5)
+        print("waiting :",time.time()-diff)
     
+        ended_travel = time.time() - started_travel
+        self.msg.put(ship_message={"status":"ship_travel_estimaded","ship_id":self.ship_id,"station_id":self.station_id,"data":ended_travel}) # Message à envoyer aux autres acteurs
+
         cycletot = 0
         # On achète du carburant et on fait le plein
         got = self.sdk.buy_fuel_for_refuel(station_id, self.ship_id)
         cycletot -= got["removed_money"]
-        print("Bought", got["added_cargo"], "of Fuel for", got["removed_money"], "credits (fees", got["fees"], "credits)")
+        #print("Bought", got["added_cargo"], "of Fuel for", got["removed_money"], "credits (fees", got["fees"], "credits)")
         self.sdk.refuel_ship(station_id, self.ship_id)
 
         # On achète des plaques de coque, et on répare la coque
         got = self.sdk.buy_hull_for_repair(station_id, self.ship_id)
         cycletot -= got["removed_money"]
-        print("Bought", got["added_cargo"], "of Hull for", got["removed_money"], "credits (fees", got["fees"], "credits)")
+       # print("Bought", got["added_cargo"], "of Hull for", got["removed_money"], "credits (fees", got["fees"], "credits)")
         self.sdk.repair_ship(station_id, self.ship_id)
 
         # Attente du upgrade

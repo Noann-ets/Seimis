@@ -111,6 +111,9 @@ class SimeisSDK:
 
     def get_ship_status(self, ship_id):
         return self.get(f"/ship/{ship_id}")
+    
+    def get_ship_resources(self, ship_id):
+            return self.get(f"/ship/{ship_id}")["cargo"]["resources"]
 
     def get_station_status(self, sta):
         return self.get(f"/station/{sta}")
@@ -424,6 +427,15 @@ class SimeisSDK:
 
     def get_game_config(self):
         return self.get("/configuration")
+
+    def total_all_crew_wages(self):
+        crews = self.get_all_wages()
+        total = 0
+        for id, crew in crews.items():
+            total += crew["wage"]
+        return total
+
+
 
     def compute_ship_wages(self, opranks, pilot_rank=None):
         if pilot_rank is None:
