@@ -1,6 +1,6 @@
 from game import GameActor
 import time
-
+import math
 
 def decide_mod_to_buy(planet):
     res = planet["resources_density"]
@@ -38,11 +38,73 @@ class Ship(GameActor):
 
     def handle_message(self, src, msg):
         super().handle_message(src, msg)
-        if "upgrades_message" in msg and msg["upgrades_message"]["status"] == "upgraded":
+        if "upgrade_message" in msg and msg["upgrade_message"]["status"] == "upgraded":
             self.set_status("upgrading",False)
             self.log("Upgrade terminer") 
 
-   
+    def GetMarketRessoursesSorted(self):
+        listres = []
+        total = 0
+        getMarketRessources = self.sdk.get_market_prices() # trie les ressources des plus rentables au - rentables
+        for res, amnt in getMarketRessources.items():
+            total += amnt
+            listres.append([res,amnt])
+        def myFunc(e):
+         return e[1]
+
+        listres.sort(reverse=True,key=myFunc)
+        return listres,total
+
+
+
+    def SetupRessourcesToMines(self,planet):
+        
+        getMarketRessources,total = self.GetMarketRessoursesSorted()
+        for ressoure in getMarketRessources: # 0:name , 1:marketPrice
+            pourcentage =  ressoure[1]/total*100
+            maxPourcentage = getMarketRessources[0][1]/total*100 # la valeur maximum pour apres normaliser a 255 , ecart plus precis
+            ratio =  math.floor(pourcentage * 254/maxPourcentage + 1)
+            print("resukt",ressoure[0],ratio )
+            self.sdk.set_extraction_power_attribution(self.ship_id,ressoure[0],ratio) # prend que des valeurs entiers
+        print(self.sdk.get_extraction_power_attribution(self.ship_id))
+
+
+
+#         {
+#   "ammonia": 15,
+#   "brine": 61.49999999999999,
+#   "copper": 15,
+#   "water": 7.5
+# }
+
+        # self, ship_id, res, pow
+        # self.sdk.set_extraction_power_attribution()
+
+    #      {
+    #   "id": 7503291870926518000,
+    #   "position": [
+    #     910715877,
+    #     2943746665,
+    #     2429556346
+    #   ],
+    #   "resources_density": {
+    #     "ammonia": 0.7632780369533454,
+    #     "brine": 0.5419695087500913,
+    #     "copper": 0.12717496459192157,
+    #     "helium": 0.13756621750885434,
+    #     "hydrogen": 0.8589502701543914,
+    #     "iron": 0.800118892570299,
+    #     "oxygen": 0.7282251753431912,
+    #     "ozone": 0.12409077885470632,
+    #     "sulfuric_acid": 0.4889703402212078,
+    #     "titanium": 0.10002020217494922,
+    #     "uranium": 0.11023913429344168,
+    #     "water": 0.8406334403215164
+    #   }
+    # },
+        # Get Operator levels too
+
+    
     
     def loop(self):
         status = self.sdk.get_player_status()
@@ -50,6 +112,7 @@ class Ship(GameActor):
         started_travel = time.time()
 
         nearest_planet = self.sdk.scan_planets(station_id)[0]
+
         print("Current status: {} credits, costs: {}, time left before lost: {} secs".format(
             round(status["money"], 2), round(status["costs"], 2), int(status["money"] / (status["costs"] or 1)),
         ))
@@ -66,7 +129,9 @@ class Ship(GameActor):
 
         # On mine
         prices = self.sdk.get_market_prices()
+        self.SetupRessourcesToMines(nearest_planet) # Setup 
         info = self.sdk.start_extraction(self.ship_id)
+        # regarder les valeurs proches et regarder si une planete proche a plus de ressources rare donc plus de thune
         stats = info["mining_rate"]
         totpersec = 0
         for res, amnt in stats.items():
@@ -89,6 +154,14 @@ class Ship(GameActor):
         # On vends tout
         self.set_status("trading",True)
         self.msg.put(ship_message={"status":"trading","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
+        def good_message(src,msg):
+                if src and src == "trader" and  "trader_message" in msg and msg["trader_message"]["status"] == "ressource_sold":
+                    return True
+                return False
+                
+        self.waiting_message(good_message,999)
+        self.set_status("trading",False)
+
         diff = time.time()
         self.msg.get(True,5)
         print("waiting :",time.time()-diff)
@@ -112,7 +185,7 @@ class Ship(GameActor):
         # Attente du upgrade
         self.set_status("upgrading",True)
         self.msg.put(ship_message={"status":"upgrade","ship_id":self.ship_id,"station_id":self.station_id}) # Message à envoyer aux autres acteurs
-
+       
         # Rebelotte
         print("Total to stay correcty the ship:", cycletot)
         print("")
