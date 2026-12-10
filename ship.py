@@ -63,7 +63,7 @@ class Ship(GameActor):
         for ressoure in getMarketRessources: # 0:name , 1:marketPrice
             pourcentage =  ressoure[1]/total*100
             maxPourcentage = getMarketRessources[0][1]/total*100 # la valeur maximum pour apres normaliser a 255 , ecart plus precis
-            ratio =  math.floor(pourcentage * 254/maxPourcentage + 1)
+            ratio =  math.floor(pourcentage * 254/maxPourcentage ) + 1
             print("resukt",ressoure[0],ratio )
             self.sdk.set_extraction_power_attribution(self.ship_id,ressoure[0],ratio) # prend que des valeurs entiers
         print(self.sdk.get_extraction_power_attribution(self.ship_id))
