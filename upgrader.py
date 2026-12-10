@@ -1,5 +1,6 @@
 from game import GameActor
 
+
 class Upgrader(GameActor):
     def __init__(self, sdk, player_id, msg):
         GameActor.__init__(self, msg)
@@ -59,30 +60,64 @@ class Upgrader(GameActor):
                 if player["money"] >= upgrade["price"]:
 
                     # Améliorer le module
-                    self.sdk.upgrade_ship_module(
-                        self.station_id, self.ship_id, mod_id
-                    )
+                    self.sdk.upgrade_ship_module(self.station_id, self.ship_id, mod_id)
                     self.log(f"Module {upgrade['module-type']} amélioré SIUUU !!")
 
                     # Arrêter après une amélioration
                     break
-                
+
             reactor_price = upgrades["reactor"]["price"]
-            if player["money"]>= reactor_price:
-                 
-                  self.sdk.buy_ship_upgrade(self.station_id, self.ship_id, "reactor")
-                                        
-                  self.log("Réacteur amélioré Siuu")
-                                        
+            if player["money"] >= reactor_price:
+
+                self.sdk.buy_ship_upgrade(self.station_id, self.ship_id, "reactor")
+
+                self.log("Réacteur amélioré Siuu")
+
             else:
                 self.log("Pas assez d'argent Réacteur mskn")
-                
-                
+
             # Récupérer les informations du vaisseau
             ship = self.sdk.get_ship_status(self.ship_id)
-            self.log(f"Informations du vaisseau : {ship}")       
-                        
-                          
+            self.log(f"Informations du vaisseau : {ship}")
+
+            # Récupérer les améliorations de l'équipage disponibles
+            crew_upgrades = self.sdk.list_ship_crew_upgrades(
+                self.station_id, self.ship_id
+            )
+
+            self.log(f"Amélioration des Crews disponibles : {crew_upgrades}")
+
+            # POUR chaque membre de l'équipage
+            for crew_id, crew_upgrade in crew_upgrades.items():
+
+                # SI le membre est le pilote
+                if crew_upgrade.get("member-type") == "pilot":
+
+                    # Récupérer l'argent actuel du joueur
+                    player = self.sdk.get_player_status()
+
+                    # SI le joueur a assez d'argent
+                    if player["money"] >= crew_upgrade["price"]:
+
+                        # Améliorer le pilote
+                        self.sdk.upgrade_ship_crew(
+                            self.station_id, self.ship_id, crew_id
+                        )
+
+                        # Récupérer les nouvelles informations du vaisseau
+                        ship = self.sdk.get_ship_status(self.ship_id)
+
+                        # Afficher le nouveau rang du pilote
+                        self.log(
+                            f"Nouveau rang du pilote : {ship['crew'][crew_id]['rank']}"
+                        )
+                        self.log("Pilote amélioré SIUUU !!")
+
+                    else:
+                        self.log("Pas assez d'argent pour améliorer le pilote")
+
+                    # Arrêter après avoir traité le pilote
+                    break
 
             # Prévenir le vaisseau que les améliorations sont terminées
             self.msg.put(upgrade_message={
