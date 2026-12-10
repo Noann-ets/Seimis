@@ -12,48 +12,80 @@ class Upgrader(GameActor):
         self.upgrade_requested = False
 
     def handle_message(self, src, msg):
-
         super().handle_message(src, msg)
 
         if "ship_message" in msg:
             if msg["ship_message"]["status"] == "upgrade":
+
                 self.ship_id = msg["ship_message"]["ship_id"]
                 self.station_id = msg["ship_message"]["station_id"]
                 self.upgrade_requested = True
                 self.log("Demande d'upgrade reçue !")
 
     def loop(self):
+        # SI une amélioration est demandée
         if self.upgrade_requested:
             self.upgrade_requested = False
 
+            # Récupérer les informations du vaisseau
             ship = self.sdk.get_ship_status(self.ship_id)
             self.log(f"Informations du vaisseau : {ship}")
 
+            # Récupérer les améliorations classiques disponibles
             upgrades = self.sdk.list_ship_upgrades(self.station_id, self.ship_id)
             self.log(f"Upgrades disponibles : {upgrades}")
 
+            # Récupérer l'argent du joueur
             player = self.sdk.get_player_status()
 
-            if player["money"] >= upgrades ["cargo"]["price"]:
-                self.sdk.buy_ship_expansion(self.station_id, self.ship_id, "cargo",1)
+            # SI le joueur a assez d'argent pour le cargo
+            if player["money"] >= upgrades["cargo"]["price"]:
+                # Acheter une amélioration de cargo
+                self.sdk.buy_ship_expansion(self.station_id, self.ship_id, "cargo", 1)
                 self.log("Cargo Amélioré SIUUU !!")
-
-            else :
+            else:
                 self.log("Pas assez d'argent MSKN")
 
-
-
+            # Récupérer les améliorations de modules disponibles
             module_upgrades = self.sdk.list_ship_module_upgrades(
                 self.station_id, self.ship_id
             )
+            self.log(f"Amélioration des modules disponibles : {module_upgrades}")
 
-            self.log(f"Amélioration des modules disponibles ; {module_upgrades}")
+            # POUR chaque module améliorable
+            for mod_id, upgrade in module_upgrades.items():
 
+                # SI le joueur a assez d'argent
+                if player["money"] >= upgrade["price"]:
 
+                    # Améliorer le module
+                    self.sdk.upgrade_ship_module(
+                        self.station_id, self.ship_id, mod_id
+                    )
+                    self.log(f"Module {upgrade['module-type']} amélioré SIUUU !!")
 
+                    # Arrêter après une amélioration
+                    break
+                
+            reactor_price = upgrades["reactor"]["price"]
+            if player["money"]>= reactor_price:
+                 
+                  self.sdk.buy_ship_upgrade(self.station_id, self.ship_id, "reactor")
+                                        
+                  self.log("Réacteur amélioré Siuu")
+                                        
+            else:
+                self.log("Pas assez d'argent Réacteur mskn")
+                
+                
+            # Récupérer les informations du vaisseau
+            ship = self.sdk.get_ship_status(self.ship_id)
+            self.log(f"Informations du vaisseau : {ship}")       
+                        
+                          
 
-             # Prévenir le vaisseau que les améliorations sont terminées
-            self.msg.put(upgrades_message={
+            # Prévenir le vaisseau que les améliorations sont terminées
+            self.msg.put(ship_message={
                 "status": "upgraded",
                 "ship_id": self.ship_id,
                 "station_id": self.station_id
