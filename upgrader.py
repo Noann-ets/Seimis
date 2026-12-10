@@ -85,7 +85,7 @@ class Upgrader(GameActor):
                           
 
             # Prévenir le vaisseau que les améliorations sont terminées
-            self.msg.put(ship_message={
+            self.msg.put(upgrade_message={
                 "status": "upgraded",
                 "ship_id": self.ship_id,
                 "station_id": self.station_id

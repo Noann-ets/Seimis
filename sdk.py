@@ -413,7 +413,7 @@ class SimeisSDK:
     def get_extraction_power_attribution(self, ship_id):
         return self.get(f"/ship/{ship_id}/extraction/power_attribution")
 
-    def set_extraction_power_attribution(self, ship_id, res, pow):
+    def set_extraction_power_attribution(self, ship_id, res, pow): 
         return self.post(f"/ship/{ship_id}/extraction/power_attribution/{res}/{pow}")
 
     def get_station_wages(self, sta):

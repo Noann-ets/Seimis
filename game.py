@@ -40,7 +40,16 @@ class GameActor(threading.Thread):
         return 1
     def set_status(self,type,boolean):
             self.status[type] = boolean
-    
+
+    def waiting_message(self,callback,timeout):
+        src,msg = self.msg.get(True,timeout)
+        while not callback(src,msg):
+            src,msg = self.msg.get(True,timeout)
+        return src,msg
+
+            
+
+
     def handle_message(self, src, msg):
         if src == None and msg == "exit":
             self.alive = False
