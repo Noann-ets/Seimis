@@ -66,6 +66,23 @@ class Upgrader(GameActor):
 
                     # Arrêter après une amélioration
                     break
+                
+            reactor_price = upgrades["reactor"]["price"]
+            if player["money"]>= reactor_price:
+                 
+                  self.sdk.buy_ship_upgrade(self.station_id, self.ship_id, "reactor")
+                                        
+                  self.log("Réacteur amélioré Siuu")
+                                        
+            else:
+                self.log("Pas assez d'argent Réacteur mskn")
+                
+                
+            # Récupérer les informations du vaisseau
+            ship = self.sdk.get_ship_status(self.ship_id)
+            self.log(f"Informations du vaisseau : {ship}")       
+                        
+                          
 
             # Prévenir le vaisseau que les améliorations sont terminées
             self.msg.put(ship_message={
